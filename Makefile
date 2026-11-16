@@ -9,13 +9,13 @@ FISH ?= fish
 PYTHON ?= $(CURDIR)/.venv/bin/python
 CHEZMOI_ARGS ?=
 CHECK_MISE := env MISE_CONFIG_DIR="$(CURDIR)/scripts/mise" mise
-QUALITY := $(CHECK_MISE) exec --locked -- uv run --locked python scripts/quality.py
+QUALITY := $(CHECK_MISE) exec -- uv run --locked python scripts/quality.py
 
 .PHONY: setup check format format-check lint typecheck unit e2e build
 
 setup:
-	$(CHECK_MISE) install --locked
-	$(CHECK_MISE) exec --locked -- uv sync --frozen
+	$(CHECK_MISE) install
+	$(CHECK_MISE) exec -- uv sync --frozen
 
 check format format-check lint typecheck unit e2e build:
 	$(QUALITY) $@
@@ -24,7 +24,7 @@ check format format-check lint typecheck unit e2e build:
 
 help:
 	@echo 'Targets:'
-	@echo '  make setup          Install the locked development toolchain'
+	@echo '  make setup          Install development tools and locked Python dependencies'
 	@echo '  make check          Format, lint, types, unit, E2E, production render'
 	@echo '  make format         Apply the shared formatters'
 	@echo '  make format-check lint typecheck unit e2e build  Run one gate'
@@ -38,7 +38,7 @@ help:
 	@echo '  make test-nvim      Run Neovim config rendering test'
 	@echo '  make test-herdr    Run Herdr config and compatibility tests'
 	@echo '  make test-cloudtop  Run native Herdr entrypoint tests'
-	@echo '  make lint-herdr     Alias for the locked lint gate'
+	@echo '  make lint-herdr     Alias for the lint gate'
 	@echo '  make test-e2e-server     Real Linux server / PTY / SSH tests'
 	@echo '  make test-e2e-developer  Real macOS/Linux SSH development tests'
 	@echo '  make diagnose-herdr-agent-rotation  Strict opt-in known-limit diagnostic'

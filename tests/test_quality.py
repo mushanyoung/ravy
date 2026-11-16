@@ -2,9 +2,12 @@
 
 import io
 import json
+import os
+import shutil
 import subprocess
 import sys
 import tempfile
+import textwrap
 import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
@@ -15,6 +18,74 @@ import quality
 
 
 class QualityTests(unittest.TestCase):
+    def test_setup_and_checks_work_without_a_mise_lockfile(self):
+        with tempfile.TemporaryDirectory(prefix="ravy make fixture ") as temporary:
+            root = Path(temporary).resolve()
+            home = root / "home"
+            home.mkdir()
+            binary = root / "bin"
+            binary.mkdir()
+            shutil.copyfile(quality.ROOT / "Makefile", root / "Makefile")
+            calls = root / "calls.jsonl"
+            mise = binary / "mise"
+            mise.write_text(
+                f"#!{sys.executable}\n"
+                + textwrap.dedent("""\
+                    import json
+                    import os
+                    import sys
+                    from pathlib import Path
+
+                    arguments = sys.argv[1:]
+                    boundary = arguments.index("--") if "--" in arguments else len(arguments)
+                    if "--locked" in arguments[:boundary] and not Path("mise.lock").exists():
+                        sys.exit("mise.lock is required by --locked")
+                    with open(os.environ["RAVY_TEST_TOOL_CALLS"], "a") as log:
+                        log.write(json.dumps({
+                            "arguments": arguments,
+                            "config": os.environ.get("MISE_CONFIG_DIR"),
+                        }) + "\\n")
+                    """)
+            )
+            mise.chmod(0o755)
+            result = subprocess.run(
+                ["make", "setup", "format-check"],
+                cwd=root,
+                env={
+                    **os.environ,
+                    "HOME": str(home),
+                    "PATH": str(binary) + os.pathsep + os.environ["PATH"],
+                    "RAVY_TEST_TOOL_CALLS": str(calls),
+                },
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertFalse((root / "mise.lock").exists())
+            recorded = [json.loads(line) for line in calls.read_text().splitlines()]
+            self.assertEqual(len(recorded), 3)
+            self.assertTrue(
+                all(row["config"] == str(root / "scripts/mise") for row in recorded)
+            )
+            self.assertIn(
+                ["exec", "--", "uv", "sync", "--frozen"],
+                [row["arguments"] for row in recorded],
+            )
+            self.assertIn(
+                [
+                    "exec",
+                    "--",
+                    "uv",
+                    "run",
+                    "--locked",
+                    "python",
+                    "scripts/quality.py",
+                    "format-check",
+                ],
+                [row["arguments"] for row in recorded],
+            )
+
     def test_failed_stage_keeps_diagnostics_and_runs_remaining_stages(self):
         failed = Mock(stdout=io.StringIO("assertion failed\n"))
         failed.wait.return_value = 7

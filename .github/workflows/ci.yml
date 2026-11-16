@@ -36,6 +36,10 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      - name: Initialize bootstrap diagnostics
+        run: |
+          mkdir -p artifacts/bootstrap
+          printf 'Runner: %s\nCommit: %s\n' "$RUNNER_OS" "$GITHUB_SHA" > artifacts/bootstrap/context.txt
       - name: Install platform prerequisites (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -55,8 +59,9 @@ jobs:
           version: "2026.11.4"
           install: false
           cache: false
-      - name: Install locked toolchain and dependencies
-        run: make setup
+      - name: Install development tools and locked Python dependencies
+        shell: bash
+        run: make setup 2>&1 | tee artifacts/bootstrap/setup.log
       - name: Run all required checks
         run: make check
       - name: Opt-in strict agent rotation diagnostic
@@ -64,7 +69,7 @@ jobs:
         run: make diagnose-herdr-agent-rotation
       - name: Preserve reports and failure diagnostics
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: quality-${{ matrix.os }}
           path: |

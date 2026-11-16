@@ -1,20 +1,21 @@
 # 测试策略与质量门槛
 
-`make setup` 按 `mise.lock`、`uv.lock` 安装工具与依赖；
+`make setup` 按项目 `mise.toml` 安装工具，并按 `uv.lock` 安装 Python 依赖；
 需要 mise 2026.11.4、Git、Make，以及系统 Fish、Zsh、Ruby、Docker CLI 和 OpenSSH。
 Linux 还需 sshd、en_US.UTF-8 locale 与 Node 26 所需的 libatomic1。开发工具通过 `scripts/mise/config.toml`
 隔离个人 mise 配置；部署给用户的工具版本仍由 `chezmoi/dot_config/mise/config.toml` 管理。
-锁文件覆盖 Linux/macOS 的 arm64/x64，升级时更新锁文件并运行完整检查。
-[mise 锁文件规则](https://mise.jdx.dev/dev-tools/mise-lock.html)说明了安装时的校验行为。
+仓库不提交 `mise.lock`，全新 checkout 无需它即可运行 setup 和所有质量检查。
+工具版本升级或 Python 依赖锁文件变化后运行完整检查。
 
 开发基线为 Python 3.15 和 Node 26 的最新补丁版本，其余 mise 工具选择最新稳定版。
-`mise.lock` 保存实际解析版本、平台和校验和；`make setup/check` 使用锁定模式，不在每次检查时漂移。
-更新时运行 `MISE_CONFIG_DIR="$PWD/scripts/mise" mise lock --bump`，再更新 Python 依赖与 `uv.lock`，
-执行 `make setup format check` 并一起提交配置、锁文件及必要的兼容修复。
+工具按 `mise.toml` 的版本范围解析，`latest` 会随上游发布变化；`make setup/check`
+不强制 mise 锁文件。Python 依赖仍由 `uv sync --frozen` 和 `uv run --locked` 固定，
+依赖变化时更新 `pyproject.toml` 与 `uv.lock`，执行 `make setup format check` 并一起提交
+配置、Python 锁文件及必要的兼容修复。
 Ruff、mypy 和 json5 也使用当前稳定版。Node 保留为项目开发工具；格式化链路不依赖 Node/npm。
 Herdr 当前最新仍是 0.9.5，版本变更后必须同步更新 E2E 契约与诊断。
 独立 bin/ 与托管命令由 env python3 启动，远端终端可能选择系统 Python（本机 macOS 27 仍为 3.9）。
-它们的 Ruff 语法目标保留 py39；项目开发和测试仍使用锁定的 Python 3.15。
+它们的 Ruff 语法目标保留 py39；项目开发和测试仍使用 Python 3.15。
 
 `make check` 顺序执行以下六个阶段，即使某阶段失败仍继续收集其他阶段的结果，最终返回非零：
 
@@ -73,10 +74,13 @@ GitHub Actions 的 `quality` 在 push、pull_request 上对 Ubuntu 26.04、macOS
 执行同一个 `make check`，runner 标签分别为 `ubuntu-26.04` 和 `xcode-27`。
 GitHub 当前通过 [Xcode 27 预览镜像](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md)
 提供 macOS 27；CI 在安装依赖前断言实际系统主版本为 27，避免镜像变化使测试偏离目标。
-Actions 固定 commit SHA，mise 固定 2026.11.4；工具与 Python
-依赖按锁文件安装。平台包由固定 OS 的 apt/Homebrew 提供，平台镜像会收到系统更新，
+Actions 固定 commit SHA，mise 固定 2026.11.4；工具按项目 mise 配置安装，
+Python 依赖按 `uv.lock` 安装。平台包由固定 OS 的 apt/Homebrew 提供，平台镜像会收到系统更新，
 不声称按位重现整个托管 runner。任意阶段失败使 job 失败；独立矩阵继续收集结果。
 
+checkout 后即创建 `artifacts/bootstrap/context.txt`，工具安装日志保存为
+`artifacts/bootstrap/setup.log`。安装步骤使用 Bash 的 pipefail，保留失败退出码，
+即使 setup 失败也能上传诊断，不会再因目录中没有文件而产生第二个上传错误。
 无论成功或失败，上传 `artifacts/` 和 `dist/`，保留七天。E2E 提供 JSON 结果，失败时保存
 夹具 PTY、Herdr 与 sshd 日志，绝不归档临时密钥或 HOME。此 workflow 不运行 AI 审查。
 workflow lint 使用支持 Ubuntu 26.04 标签的 [jactionlint](https://github.com/jdx/jactionlint)，

@@ -76,7 +76,7 @@ make setup
 make check
 ```
 
-The locked toolchain checks formatting, lint, Python types, unit/config tests,
+The quality gates check formatting, lint, Python types, unit/config tests,
 real PTY/SSH workflows and an isolated production render. See the
 [quality commands and platform prerequisites](docs/testing.md) and
 [Herdr test contract](docs/herdr-testing.md). `make format` applies formatters.
