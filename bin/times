@@ -380,7 +380,7 @@ test() {
       match_count=$(echo "$output" | grep -c "Match:" 2>/dev/null || echo "0")
     fi
 
-    if [[ "$match_count" -ge "$expected_count" ]] && [[ -n "$output" ]] && ! echo "$output" | grep -q "Error:"; then
+    if [[ "$match_count" -ge "$expected_count" ]] && [[ -n "$output" ]] && [[ "$output" != *"Error:"* ]]; then
       echo "✓ PASS: $test_name"
       ((tests_passed++)) || true
       return 0
