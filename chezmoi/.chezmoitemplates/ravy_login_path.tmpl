@@ -1,0 +1,11 @@
+{{ if eq .chezmoi.os "darwin" -}}
+case "$-" in
+  *i*) ;;
+  *)
+    if [ -r "${XDG_CONFIG_HOME:-$HOME/.config}/ravy/login-path.sh" ]; then
+      # shellcheck disable=SC1091
+      . "${XDG_CONFIG_HOME:-$HOME/.config}/ravy/login-path.sh"
+    fi
+    ;;
+esac
+{{ end -}}

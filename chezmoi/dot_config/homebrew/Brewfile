@@ -6,6 +6,7 @@ brew "pv"
 brew "gpg"
 
 if OS.mac?
+  brew "curl"
   tap "laishulu/homebrew"
   brew "laishulu/homebrew/macism"
 

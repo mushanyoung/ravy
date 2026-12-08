@@ -4,6 +4,7 @@
 import shutil
 import stat
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -109,6 +110,10 @@ fi
 """,
     )
 
+    curl_bin = prefix / "opt/curl/bin"
+    curl_bin.mkdir(parents=True)
+    executable(curl_bin / "curl", "exit 0")
+
     for shell in ("bash", "zsh", "fish"):
         binary = shutil.which(shell)
         if not binary:
@@ -179,6 +184,10 @@ printf '%s\n' "$RAVY_HOME" "$HOMEBREW_PREFIX" "$HOMEBREW_CELLAR" "$HOMEBREW_REPO
         chezmoi_log.write_text("")
         mise_log.write_text("")
         lines = check(shell_env, source, prefix)
+        if sys.platform == "darwin":
+            paths = lines[6].split(":")
+            assert paths.count(str(curl_bin)) == 1, (shell, paths)
+            assert paths.index(str(curl_bin)) < paths.index("/usr/bin"), (shell, paths)
         assert not log.read_text(), f"{shell}: cached startup should not execute brew"
         assert not chezmoi_log.read_text(), (
             f"{shell}: cached startup should not execute chezmoi"

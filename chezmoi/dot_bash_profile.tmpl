@@ -1,4 +1,4 @@
-case "$-" in
+{{ template "ravy_login_path.tmpl" . }}case "$-" in
   *i*)
     if [ -r "$HOME/.bashrc" ]; then
       # shellcheck disable=SC1090

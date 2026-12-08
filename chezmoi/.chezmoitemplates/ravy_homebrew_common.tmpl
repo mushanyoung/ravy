@@ -38,6 +38,11 @@ if not set -q RAVY_SKIP_BREW
             if test -n "$HOMEBREW_PREFIX"
                 prepend_to_path "$HOMEBREW_PREFIX/opt/ruby/bin"
                 prepend_to_path "$HOMEBREW_PREFIX/sbin" "$HOMEBREW_PREFIX/bin"
+{{ if eq .chezmoi.os "darwin" -}}
+                if test -x "$HOMEBREW_PREFIX/opt/curl/bin/curl"
+                    prepend_to_path "$HOMEBREW_PREFIX/opt/curl/bin"
+                end
+{{ end -}}
                 # The empty entry retains the system's default search directories.
                 set -q MANPATH; or set -gx MANPATH ''
                 contains -- "$HOMEBREW_PREFIX/share/man" $MANPATH; or set -gx MANPATH "$HOMEBREW_PREFIX/share/man" $MANPATH
@@ -76,6 +81,11 @@ _ravy_setup_homebrew() {
   _ravy_prepend_path "$HOMEBREW_PREFIX/opt/ruby/bin"
   _ravy_prepend_path "$HOMEBREW_PREFIX/sbin"
   _ravy_prepend_path "$HOMEBREW_PREFIX/bin"
+{{ if eq .chezmoi.os "darwin" -}}
+  if [ -x "$HOMEBREW_PREFIX/opt/curl/bin/curl" ]; then
+    _ravy_prepend_path "$HOMEBREW_PREFIX/opt/curl/bin"
+  fi
+{{ end -}}
   case ":${MANPATH-}:" in
     *:"$HOMEBREW_PREFIX/share/man":*) ;;
     *) MANPATH="$HOMEBREW_PREFIX/share/man:${MANPATH-}" ;;
