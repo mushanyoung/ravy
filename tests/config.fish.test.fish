@@ -391,6 +391,17 @@ chezmoi cat "$rendered_hermes_completion" >$rendered_hermes_completion
 chezmoi cat "$rendered_key_bindings" >$rendered_key_bindings
 chezmoi cat "$rendered_theme" >$rendered_theme
 
+if test (uname -s) = Darwin
+    set -l login_hook "$XDG_CONFIG_HOME/ravy/login-path.fish"
+    mkdir -p (dirname "$login_hook")
+    printf '%s\n' 'set -gx RAVY_TEST_LOGIN_HOOK 1' >"$login_hook"
+    env -u RAVY_SKIP_CUSTOM "$RAVY_TEST_FISH_CMD" --no-config -c 'source "$argv[1]"; test "$RAVY_TEST_LOGIN_HOOK" = 1' "$rendered_config"
+    or fail "non-interactive Fish should load the installed login hook"
+    env RAVY_SKIP_CUSTOM=1 "$RAVY_TEST_FISH_CMD" --no-config -c 'source "$argv[1]"; not set -q RAVY_TEST_LOGIN_HOOK' "$rendered_config"
+    or fail "Fish should honor the explicit private-overlay opt-out"
+    rm -f "$login_hook"
+end
+
 set -gx HOMEBREW_BUNDLE_FILE "$repo_root/Brewfile"
 source $rendered_config
 source $rendered_key_bindings

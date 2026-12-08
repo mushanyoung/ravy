@@ -58,3 +58,4 @@ Shell 在 apply 时记录源码目录和 Homebrew 元数据，安装位置移动
 
 macOS 安装 Homebrew curl 后，交互 shell 优先使用其 TLS 后端。Bash 和 Zsh 的非交互登录任务可通过私有覆盖提供的
 login-path.sh 选择命令行工具。此文件位于用户配置目录的 ravy 子目录中。
+Fish 也可从 `~/.config/ravy/login-path.fish` 载入私有工具路径，适用于交互和非交互任务。

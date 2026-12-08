@@ -4,6 +4,18 @@
 
 {{ template "ravy_fish_common.tmpl" . }}
 
+{{ if eq .chezmoi.os "darwin" -}}
+if not set -q RAVY_SKIP_CUSTOM
+    set -l ravy_config_home "$HOME/.config"
+    if set -q XDG_CONFIG_HOME; and test -n "$XDG_CONFIG_HOME"
+        set ravy_config_home "$XDG_CONFIG_HOME"
+    end
+    if test -r "$ravy_config_home/ravy/login-path.fish"
+        source "$ravy_config_home/ravy/login-path.fish"
+    end
+end
+{{ end -}}
+
 # Following is interactive only.
 if not status --is-interactive
     return
