@@ -22,6 +22,8 @@
 
 1. Real SSH and native remote server startup, forwarded-agent signature creation
    and verification, ordinary reattach, and signing in old/new panes.
+   The PTY must show the test identity once before attach and mark a reused
+   SSH connection on reattach. A fresh transport must report a fresh login.
 2. Agent replacement at a new socket with a fresh SSH transport: signing works
    in old/new panes without a Ravy stable-socket bridge.
 3. Remote `Ctrl+Space n` follows cwd, `Ctrl+Space c` creates a tab in the remote

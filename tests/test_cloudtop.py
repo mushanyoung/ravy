@@ -1,10 +1,15 @@
-"""Cloudtop is an argv-only adapter; Herdr owns transport and session state."""
+"""Cloudtop preserves Herdr arguments, transport ownership and session state."""
 
+import io
 import json
+import os
+import runpy
+import socket
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -156,6 +161,83 @@ class CloudtopTests(unittest.TestCase):
         result = self.run_adapter()
         self.assertEqual(result.returncode, 127)
         self.assertIn("mise install herdr", result.stderr)
+
+
+class IdentityReportTests(unittest.TestCase):
+    def setUp(self):
+        self.reporter = runpy.run_path(str(ROOT / "libexec/cloudtop/auth.py"))
+        self.accept = "debug1: sshconnect2.c:input_userauth_pk_ok():743 (bin=ssh, pid=42): Server accepts key: "
+        self.success = 'sshconnect2.c:ssh_userauth2():489 (bin=ssh, pid=42): Authenticated to test (via proxy) using "publickey".'
+
+    def report(self, *events, launch=30):
+        source = io.BytesIO("".join(line + "\r\n" for line in events).encode())
+        output = io.BytesIO()
+        self.reporter["relay"](source, output, 42, launch)
+        return output.getvalue().decode()
+
+    def test_only_successful_key_is_reported(self):
+        failed = "sign_and_send_pubkey: signing failed: agent refused operation"
+        self.assertEqual(
+            self.report(
+                self.accept + "/first ED25519 SHA256:a",
+                failed,
+                self.accept + "/key with spaces MLDSA44-ED25519 SHA256:b explicit",
+                self.success,
+            ),
+            failed + "\r\n[cloudtop] SSH key: /key with spaces (MLDSA44-ED25519)\n",
+        )
+
+    def test_failed_and_password_logins_never_claim_key_success(self):
+        candidate = self.accept + "/unused ED25519 SHA256:a"
+        self.assertEqual(
+            self.report(candidate, "Permission denied"), "Permission denied\r\n"
+        )
+        self.assertEqual(
+            self.report(candidate, self.success.replace("publickey", "password")), ""
+        )
+
+    def test_agent_comment_is_not_a_filename(self):
+        self.assertEqual(
+            self.report(
+                self.accept + "/misleading ED25519 SHA256:a agent", self.success
+            ),
+            "[cloudtop] SSH key: agent ED25519 SHA256:a\n",
+        )
+
+    def test_direct_file_without_public_key_probe(self):
+        self.assertEqual(
+            self.report(
+                "debug1: sshconnect2.c:userauth_pubkey():22 (pid=42): Trying private key: /local",
+                self.success,
+            ),
+            "[cloudtop] SSH key: /local\n",
+        )
+
+    def test_reuse_is_scoped_to_master_and_reported_once(self):
+        with (
+            tempfile.TemporaryDirectory(dir="/tmp") as tmp,
+            socket.socket(socket.AF_UNIX) as sock,
+            patch.dict(os.environ, XDG_CACHE_HOME=tmp),
+        ):
+            sock.bind(tmp + "/master")
+            start = f"debug1: mux.c:muxclient():1 (pid=42): auto-mux: Trying existing master at '{tmp}/master'"
+            connected = (
+                "debug3: mux.c:mux_client_request_alive():2 (pid=42): done pid = 123"
+            )
+            self.report(
+                start, self.accept + "/real ED25519 SHA256:a", self.success, connected
+            )
+            self.assertEqual(self.report(start, connected), "")
+            self.assertIn(
+                "/real (ED25519) (reused connection)",
+                self.report(start, connected, launch=31),
+            )
+            other = connected.replace("123", "456")
+            self.assertEqual(
+                self.report(start, other, launch=32),
+                "[cloudtop] SSH key: unknown (reused connection)\n",
+            )
+            self.assertEqual(self.report(start, other, launch=32), "")
 
 
 if __name__ == "__main__":

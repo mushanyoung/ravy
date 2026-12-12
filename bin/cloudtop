@@ -1,5 +1,5 @@
 #!/bin/sh
-# Compatibility name only: Herdr owns SSH, forwarding, reconnects and sessions.
+# Herdr owns SSH, forwarding, reconnects and sessions.
 # Usage: cloudtop [host [Herdr options...]] | cloudtop [Herdr options...]
 set -eu
 
@@ -35,5 +35,11 @@ for arg; do
 done
 if [ "$remote" = 1 ] && [ "$keybindings" = 0 ]; then
   set -- --remote-keybindings=server "$@"
+fi
+if [ "$remote" = 1 ]; then
+  # Only Herdr's SSH bootstrap needs the authentication reporter.
+  root=$(CDPATH='' cd "$(dirname "$0")/.." && pwd -P)
+  PATH="$root/libexec/cloudtop:$PATH"
+  export PATH
 fi
 exec herdr "$@"

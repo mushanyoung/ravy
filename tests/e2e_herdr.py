@@ -716,6 +716,12 @@ class AgentReattachTests(SSHTests):
         client = local.client("ravy-e2e")
         until(lambda: remote.raw("api", "snapshot").returncode == 0)
         time.sleep(2)
+        key_line = (
+            b"[cloudtop] SSH key: " + os.fsencode(self.root / "identity") + b" (ED25519"
+        )
+        self.assertIn(key_line + b", agent)", client.output)
+        self.assertEqual(client.output.count(b"[cloudtop] SSH key:"), 1)
+        self.assertNotIn(b"sshconnect2.c:", client.output)
         self.assertIsNone(
             client.process.poll(), client.output.decode(errors="replace")[-3000:]
         )
@@ -785,6 +791,11 @@ class AgentReattachTests(SSHTests):
         reconnect = local.client("ravy-e2e")
         time.sleep(2)
         self.assertIsNone(reconnect.process.poll())
+        self.assertIn(key_line, reconnect.output)
+        self.assertEqual(reconnect.output.count(b"[cloudtop] SSH key:"), 1)
+        self.assertEqual(
+            b"(reused connection)" in reconnect.output, not fresh_connection
+        )
         marker = remote.root / "after-reconnect"
         remote.api(
             "pane",

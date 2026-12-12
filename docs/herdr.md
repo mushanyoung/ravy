@@ -2,8 +2,8 @@
 
 Ravy uses **Herdr TUI 0.9.5**, pinned in mise. Herdr owns SSH connections,
 agent forwarding renewal, session discovery, and reconnect. `cloudtop` and `cl`
-are argv-only aliases; there is no custom SSH transport, socket repair, polling
-plugin, or editor mode-switching hook.
+pass session arguments through to Herdr. Remote launches also report the
+identity used by the native OpenSSH bootstrap.
 
 ```sh
 cl                            # local Herdr session
@@ -31,6 +31,26 @@ longer overrides it with `~/.ssh/ssh_auth_sock`. No private keys are copied.
 The old `--mosh`, `--tmux`, and `--ssh` transport selectors are rejected.
 Mosh roaming is not provided by this SSH migration. `CLOUDTOP_*` overrides no
 longer control transport, sessions, or agent sockets.
+
+### SSH key display
+
+Before the remote UI opens, `cl HOST` and `cloudtop HOST` print one line on
+stderr, for example `[cloudtop] SSH key: /home/dev/.ssh/work (ED25519, agent)`.
+The path identifies the OpenSSH identity file. The agent may have performed the
+signature. An agent-only identity shows its fingerprint when no file can be
+confirmed. Local launches stay quiet.
+
+The remote launcher places a small SSH adapter on Herdr's PATH. It observes
+OpenSSH's targeted `LogVerbose` messages during Herdr's shell bootstrap and
+waits for public-key authentication to succeed. It never opens a second login.
+Herdr still chooses the connection options and owns the master. Other SSH
+commands pass through unchanged.
+
+A reused master is marked `(reused connection)`. A private record under
+`${XDG_CACHE_HOME:-~/.cache}/ravy/cloudtop/` links the displayed identity to
+the master PID and socket metadata. An older master without a matching record
+shows `unknown` until a fresh authentication. No private key contents or debug
+logs are stored.
 
 ### Daily operation and ownership
 

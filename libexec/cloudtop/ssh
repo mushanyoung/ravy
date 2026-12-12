@@ -1,0 +1,9 @@
+#!/bin/sh
+# Restore the caller's PATH before starting OpenSSH, including any ProxyJump.
+PATH=${PATH#*:}
+export PATH
+for last; do :; done
+if [ "${last:-}" = '/bin/sh -s' ]; then
+  exec python3 "$(dirname "$0")/auth.py" "$@"
+fi
+exec ssh "$@"

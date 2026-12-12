@@ -16,6 +16,7 @@ target-version = "py315"
 [tool.ruff.per-file-target-version]
 # Standalone commands may be launched by the system Python in a remote pane.
 "bin/*" = "py39"
+"libexec/cloudtop/*" = "py39"
 "chezmoi/dot_local/bin/*" = "py39"
 
 [tool.ruff.lint]
