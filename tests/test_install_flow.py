@@ -153,7 +153,13 @@ esac
         key.parent.mkdir(parents=True, exist_ok=True)
         self.run_command("chezmoi", "age-keygen", "-o", str(key))
         key.chmod(0o600)
-        recipient = self.run_command("chezmoi", "age-keygen", "-y", str(key)).strip()
+        # Both classic and PQ identities include their recipient in this header.
+        (recipient,) = (
+            line.removeprefix("# public key: ").strip()
+            for line in key.read_text().splitlines()
+            if line.startswith("# public key: ")
+        )
+        self.assertTrue(recipient.startswith("age1"))
         private = self.root / "private"
         (private / "dot_config/ravy").mkdir(parents=True)
         (private / "mise").mkdir()
