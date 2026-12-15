@@ -15,6 +15,11 @@ Ravy 的生产输出是 chezmoi 渲染后的用户配置与脚本。仓库自身
 非交互启动不能意外安装交互钩子；保留继承的 SSH_AUTH_SOCK 和更严格的 umask。
 渲染路径由 chezmoi 决定，修改模板后要覆盖含空格路径和移动 checkout 的情形。
 
+macOS 上，`eza` 生成长列表的 `@` 标记时，读取 `~/Downloads` 的扩展属性可能阻塞。
+系统提供 `/usr/bin/sandbox-exec` 时，`l`、`la` 和 `ls -l` 等长列表命令会限制本次
+`eza` 读取这个目录本身的扩展属性。因此该行可能省略 `@`，目录内容和其他路径不受影响。
+普通 `ls` 和直接调用 `eza` 保持原行为。
+
 `chezmoi/dot_config/nvim/` 为 Lua 配置；测试通过 `RAVY_NVIM_SKIP_PLUGINS=1` 禁止下载插件。
 插件安装属于用户操作，不应在基础测试或构建中访问插件仓库。
 

@@ -32,6 +32,7 @@ with tempfile.TemporaryDirectory(prefix=".tmp_startup_", dir=REPO) as temporary:
         "ravy_sh_common",
         "ravy_env_common",
         "ravy_homebrew_common",
+        "ravy_ls_eza_common",
         "ravy_shell_quote",
     ):
         shutil.copyfile(
@@ -114,11 +115,42 @@ fi
     curl_bin.mkdir(parents=True)
     executable(curl_bin / "curl", "exit 0")
 
+    # Check actual xattr access in a synthetic HOME. The probe never needs
+    # access to the account's Downloads directory or a real privacy prompt.
+    listing_home = (root / "listing home").resolve()
+    downloads = listing_home / "Downloads"
+    child = downloads / "child"
+    child.mkdir(parents=True)
+    if sys.platform == "darwin":
+        for target in (downloads, child):
+            run(["/usr/bin/xattr", "-w", "user.ravy.test", "visible", str(target)], env)
+    executable(
+        bin_dir / "eza",
+        r"""if [ "$RAVY_OS" = darwin ]; then
+  /usr/bin/xattr -p user.ravy.test "$HOME/Downloads/child" >/dev/null || exit 1
+  if ! /usr/bin/xattr -p user.ravy.test "$HOME/Downloads" >/dev/null 2>&1; then
+    printf 'protected '
+  fi
+fi
+printf '<%s>' "$@"
+printf '\n'
+""",
+    )
+
+    render = [
+        CHEZMOI,
+        "-S",
+        str(source),
+        "-D",
+        str(home),
+        "-c",
+        str(config),
+        "execute-template",
+    ]
     for shell in ("bash", "zsh", "fish"):
         binary = shutil.which(shell)
         if not binary:
-            print(f"SKIP {shell}: not installed")
-            continue
+            raise SystemExit(f"Required shell not installed: {shell}")
         template = "ravy_fish_common.tmpl" if shell == "fish" else "ravy_sh_common.tmpl"
         expression = (
             '{{ template "'
@@ -128,22 +160,7 @@ fi
             + '") }}'
         )
         rendered = root / f"startup.{shell}"
-        rendered.write_text(
-            run(
-                [
-                    CHEZMOI,
-                    "-S",
-                    str(source),
-                    "-D",
-                    str(home),
-                    "-c",
-                    str(config),
-                    "execute-template",
-                    expression,
-                ],
-                env,
-            )
-        )
+        rendered.write_text(run([*render, expression], env))
         shell_env = {**env, "TEST_CONFIG": str(rendered)}
         if shell == "fish":
             flags = ["--no-config"]
@@ -155,6 +172,45 @@ printf '%s\n' "$RAVY_HOME" "$HOMEBREW_PREFIX" "$HOMEBREW_CELLAR" "$HOMEBREW_REPO
             probe = """source "$TEST_CONFIG"; source "$TEST_CONFIG"
 printf '%s\n' "$RAVY_HOME" "$HOMEBREW_PREFIX" "$HOMEBREW_CELLAR" "$HOMEBREW_REPOSITORY" "$MANPATH" "$INFOPATH" "$PATH"
 """
+
+        listing = root / f"listing.{shell}"
+        ls_shell = "fish" if shell == "fish" else "sh"
+        ls_template = (
+            '{{ template "ravy_ls_eza_common.tmpl" (dict "shell" "' + ls_shell + '") }}'
+        )
+        listing_env = {
+            **env,
+            "HOME": str(listing_home),
+            "RAVY_OS": sys.platform,
+            "TEST_LISTING": str(listing),
+        }
+        # Zsh expands aliases while parsing a command, so run the probe from
+        # a file, with the definitions on earlier lines.
+        listing.write_text(
+            run([*render, ls_template], env)
+            + """
+l 'path with spaces'
+ls -al
+ls --long
+ls
+ls -- -l
+"""
+        )
+        output = run(
+            [binary, *flags, "-ic", 'source "$TEST_LISTING"'], listing_env
+        ).splitlines()
+        defaults = "<--icons><--group-directories-first><--git><--color=auto>"
+        long = ("protected " if sys.platform == "darwin" else "") + defaults
+        assert output == [
+            long + "<-lg><path with spaces>",
+            long + "<-al>",
+            long + "<--long>",
+            defaults,
+            defaults + "<--><-l>",
+        ], (shell, output)
+        print(
+            f"PASS {shell}: long listings, Downloads metadata and argument boundaries"
+        )
 
         def check(probe_env, expected_source, expected_prefix):
             lines = run([binary, *flags, "-c", probe], probe_env).splitlines()

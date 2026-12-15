@@ -2,12 +2,26 @@
       Expects .shell to be "sh" or "fish". */ -}}
 
 {{- $shell := .shell | default "sh" -}}
+{{- $eza := "eza --icons --group-directories-first --git --color=auto" -}}
+{{- /* eza probes xattr values even for the @ hint in long listings. On macOS
+      that can block on Downloads. Restrict only the directory, not its contents. */ -}}
+{{- $guard := `/usr/bin/sandbox-exec -D "DOWNLOADS=$HOME/Downloads" -p '(version 1) (allow default) (deny file-read-xattr (literal (param "DOWNLOADS")))'` -}}
 
 {{- if eq $shell "fish" }}
 # eza wrapper
 function ls
     if command -v eza >/dev/null
-        command eza --icons --group-directories-first --git --color=auto $argv
+        set -l cmd {{ $eza }}
+        if test "$RAVY_OS" = darwin; and test -x /usr/bin/sandbox-exec
+            for arg in $argv
+                test "$arg" = --; and break
+                if string match -rq -- '^(-[^-]*l|--long$)' "$arg"
+                    set cmd {{ $guard }} $cmd
+                    break
+                end
+            end
+        end
+        command $cmd $argv
     else
         command ls $argv
     end
@@ -28,7 +42,20 @@ alias ll "ls -lg --no-permissions --no-user --no-time --bytes --git"
 # eza wrapper
 ls() {
   if command -v eza >/dev/null 2>&1; then
-    command eza --icons --group-directories-first --git --color=auto "$@"
+    local arg
+    local -a cmd=({{ $eza }})
+    if [ "${RAVY_OS:-}" = darwin ] && [ -x /usr/bin/sandbox-exec ]; then
+      for arg in "$@"; do
+        case "$arg" in
+          --) break ;;
+          --long|-l*|-[!-]*l*)
+            cmd=({{ $guard }} "${cmd[@]}")
+            break
+            ;;
+        esac
+      done
+    fi
+    command "${cmd[@]}" "$@"
   else
     command ls "$@"
   fi
