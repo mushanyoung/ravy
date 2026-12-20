@@ -33,6 +33,12 @@ Existing installs keep their location. The private repo needs Git access
 See [options and migration](docs/installation.md) for custom paths or moving an
 existing checkout to `~/.ravy`.
 
+## APT maintenance
+
+On Debian and Ubuntu, `auau` updates package lists, upgrades packages and cleans
+up with APT. It uses `-y` to accept routine confirmations, including removal of
+unused dependencies. `sudo` and package configuration may still prompt.
+
 ## Herdr TUI and Cloudtop
 
 See [usage and design](docs/herdr.md) and the [real-terminal test contract](docs/herdr-testing.md).

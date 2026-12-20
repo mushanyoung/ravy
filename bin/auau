@@ -6,4 +6,6 @@ if ! command -v apt >/dev/null 2>&1; then
   exit 1
 fi
 
-exec sh -c 'sudo apt update && sudo apt full-upgrade && sudo apt dist-upgrade && sudo apt autoclean && sudo apt autoremove'
+for action in update full-upgrade dist-upgrade autoclean autoremove; do
+  sudo apt "$action" -y
+done
