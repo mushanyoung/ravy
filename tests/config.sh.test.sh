@@ -380,7 +380,7 @@ check_public_surface() {
     ! alias mu >/dev/null 2>&1 &&
     command -v auau >/dev/null 2>&1 &&
     ! alias auau >/dev/null 2>&1 &&
-    alias rgh 2>/dev/null | grep -F 'rg -S --hidden' >/dev/null 2>&1 &&
+    alias rgh 2>/dev/null | grep -F 'rg -S -M 256 --hidden' >/dev/null 2>&1 &&
     ( if command -v brew >/dev/null 2>&1; then type bi >/dev/null 2>&1; else ! type bi >/dev/null 2>&1; fi ) &&
     ( if command -v pacman >/dev/null 2>&1; then type pupu >/dev/null 2>&1; else ! type pupu >/dev/null 2>&1; fi ) &&
     command -v ep >/dev/null 2>&1 &&

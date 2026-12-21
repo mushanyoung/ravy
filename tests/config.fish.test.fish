@@ -466,8 +466,8 @@ assert_true "command -v mu >/dev/null" "mu command defined"
 assert_true "not functions -q mu" "mu is not a fish function or alias"
 assert_true "command -v auau >/dev/null" "auau command defined"
 assert_true "not functions -q auau" "auau is not a fish function or alias"
-functions rgh | string match -q '*rg -S --hidden*'
-or fail "rgh expands to hidden rg search"
+functions rgh | string match -q '*rg -S -M 256 --hidden*'
+or fail "rgh searches hidden files with a 256-column limit"
 if command -q brew
     assert_true "functions -q bi" "brew alias is defined when command exists"
 else
