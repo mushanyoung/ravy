@@ -1,4 +1,5 @@
 local M = {}
+local default_colorscheme = "windflower"
 
 local function bootstrap_lazy()
   local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
@@ -19,19 +20,23 @@ local function bootstrap_lazy()
 end
 
 local function plugin_specs()
-  vim.g.gruvbox_material_background = "hard"
-  vim.g.gruvbox_material_better_performance = 1
   vim.g.gutentags_file_list_command =
     "rg --files --hidden --glob '!.git' --glob '!.hg' --glob '!.svn' --glob '!node_modules'"
 
   return {
     {
-      "sainnhe/gruvbox-material",
+      "mushanyoung/vim-windflower",
       lazy = false,
       priority = 1000,
       config = function()
+        -- Inherited reverse video makes lualine pick black as its normal-mode background.
+        vim.api.nvim_create_autocmd("ColorScheme", {
+          group = vim.api.nvim_create_augroup("RavyWindflower", { clear = true }),
+          pattern = default_colorscheme,
+          command = "highlight PmenuSel gui=NONE cterm=NONE",
+        })
         if vim.g.colors_name == nil then
-          vim.cmd.colorscheme("gruvbox-material")
+          vim.cmd.colorscheme(default_colorscheme)
         end
         vim.cmd("highlight default link luaParenError Error")
       end,
@@ -86,7 +91,7 @@ local function plugin_specs()
       config = function()
         require("lualine").setup({
           options = {
-            theme = "gruvbox-material",
+            theme = "auto",
             component_separators = "",
             section_separators = "",
           },
@@ -253,7 +258,8 @@ function M.setup(private_specs)
   require("lazy").setup(specs, {
     install = {
       missing = true,
-      colorscheme = { "gruvbox-material" },
+      -- Stop lazy.nvim's fallback from setting colors_name before Windflower is installed.
+      colorscheme = { default_colorscheme, "default" },
     },
     change_detection = {
       notify = false,

@@ -102,6 +102,19 @@ if ! RAVY_NVIM_SKIP_PLUGINS=1 \
   fail "Neovim can load the Lua config in headless plugin-free mode"
 fi
 
+theme_fixture="$tmp_home/.local/share/nvim/lazy/lazy.nvim/colors/windflower.vim"
+guard_exec "$tmp_home" mkdir -p "$(dirname "$theme_fixture")"
+guard_assert_path "$tmp_home" "$theme_fixture" create
+if ! RAVY_NVIM_SKIP_PLUGINS=1 \
+  RAVY_NVIM_THEME_FIXTURE="$theme_fixture" \
+  XDG_CONFIG_HOME="$tmp_home/.config" \
+  XDG_DATA_HOME="$tmp_home/.local/share" \
+  XDG_STATE_HOME="$tmp_home/.local/state" \
+  XDG_CACHE_HOME="$tmp_home/.cache" \
+  nvim -l "$repo_root/tests/nvim-theme.test.lua"; then
+  fail "Neovim loads Windflower by default and respects explicit colorschemes"
+fi
+
 guard_assert_path "$tmp_home" "$register_test" create
 cat >"$register_test" <<'LUA'
 local function assert_eq(actual, expected, message)

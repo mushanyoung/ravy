@@ -62,6 +62,9 @@ chez private edit ~/.config/ravy/secrets.tsv    # private only
 
 ## Neovim
 
+Neovim uses [Windflower](https://github.com/mushanyoung/vim-windflower) by
+default. The lualine status bar follows the active colorscheme.
+
 Once installed, open Neovim and install plugins:
 
 ```vim
